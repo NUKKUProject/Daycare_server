@@ -62,6 +62,14 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
     .cc-cancel { border: 1.5px solid #fecaca; background: #fef2f2; color: #b91c1c; border-radius: 999px; font-size: .78rem; font-weight: 700; padding: 3px 12px; }
     .cc-cancel:hover { background: #dc2626; color: #fff; }
     .cc-empty { text-align: center; padding: 2rem 1rem; color: #64748b; }
+    .cc-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .6rem; }
+    .cc-pager .info { color: #64748b; font-size: .82rem; }
+    .cc-pager .btns { display: flex; gap: .3rem; align-items: center; }
+    .cc-pager button { min-width: 34px; height: 34px; border: 1.5px solid #e2e8f0; background: #fff; color: #475569; border-radius: 10px; font-weight: 700; font-size: .85rem; }
+    .cc-pager button:hover:not(:disabled):not(.on) { border-color: #1e4db7; color: #1e4db7; }
+    .cc-pager button.on { background: #1e4db7; border-color: #1e4db7; color: #fff; }
+    .cc-pager button:disabled { opacity: .45; cursor: not-allowed; }
+    .cc-pager .gap { color: #94a3b8; padding: 0 .2rem; }
 </style>
 
 <main class="main-content">
@@ -103,6 +111,7 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
                     <button type="button" class="cc-tab" data-show="past">ที่ผ่านมา / ยกเลิก</button>
                 </div>
                 <div id="cList"></div>
+                <nav class="cc-pager" id="cPager" aria-label="เลือกหน้า"></nav>
             </div>
         </div>
     </div>
@@ -116,7 +125,7 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
     const thai = (s) => new Date(String(s).slice(0, 10) + 'T00:00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short', year: '2-digit' });
     const thaiDt = (s) => new Date(String(s).replace(' ', 'T')).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    let show = 'upcoming', todayStr = '', ROOMS = [];
+    let show = 'upcoming', page = 1, todayStr = '', ROOMS = [];
 
     function setQuick(q) {
         const d = new Date();
@@ -157,13 +166,26 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
         } catch (e) { $('cRooms').innerHTML = `<div class="text-danger small">${esc(e.message)}</div>`; }
     }
 
+    function renderPager(d) {
+        const nav = $('cPager');
+        if (!d.total) { nav.innerHTML = ''; return; }
+        const from = (d.page - 1) * d.per_page + 1, to = Math.min(d.page * d.per_page, d.total);
+        const nums = [];
+        for (let p = 1; p <= d.pages; p++) if (p === 1 || p === d.pages || Math.abs(p - d.page) <= 1) nums.push(p);
+        let btns = '', last = 0;
+        nums.forEach((p) => { if (p - last > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-p="${p}" class="${p === d.page ? 'on' : ''}">${p}</button>`; last = p; });
+        nav.innerHTML = `<span class="info">แสดง ${from}-${to} จาก ${d.total} รายการ</span>` + (d.pages > 1
+            ? `<div class="btns"><button type="button" data-p="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''} aria-label="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></button>${btns}<button type="button" data-p="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''} aria-label="หน้าถัดไป"><i class="bi bi-chevron-right"></i></button></div>` : '');
+    }
+
     async function load() {
         const box = $('cList');
         try {
-            const res = await fetch(`${API}?show=${show}`, { headers: XHR });
+            const res = await fetch(`${API}?show=${show}&page=${page}`, { headers: XHR });
             const data = await res.json();
             if (data.status !== 'success') throw new Error(data.message || 'โหลดไม่สำเร็จ');
             todayStr = data.today;
+            page = data.page; renderPager(data);
             if (!data.rows.length) { box.innerHTML = `<div class="cc-empty">${show === 'upcoming' ? 'ยังไม่มีการสั่งหยุดล่วงหน้า' : 'ไม่มีรายการ'}</div>`; return; }
             box.innerHTML = data.rows.map((r) => {
                 const range = r.start_date === r.end_date ? thai(r.start_date) : `${thai(r.start_date)} - ${thai(r.end_date)}`;
@@ -207,7 +229,7 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
             if (data.status !== 'success') throw new Error(data.message || 'บันทึกไม่สำเร็จ');
             Swal.fire({ icon: 'success', title: data.message, timer: 1600, showConfirmButton: false });
             $('cReason').value = ''; document.querySelectorAll('.cr:checked').forEach((c) => (c.checked = false)); syncGroupButtons();
-            show = 'upcoming'; document.querySelectorAll('.cc-tab').forEach((t) => t.classList.toggle('active', t.dataset.show === show));
+            show = 'upcoming'; page = 1; document.querySelectorAll('.cc-tab').forEach((t) => t.classList.toggle('active', t.dataset.show === show));
             load();
         } catch (e) { Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: e.message, confirmButtonText: 'ตกลง' }); }
         $('cSubmit').disabled = false;
@@ -228,8 +250,13 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
         loadRoomList();
         $('cSubmit').addEventListener('click', submit);
         document.querySelectorAll('.cc-tab').forEach((t) => t.addEventListener('click', () => {
-            show = t.dataset.show; document.querySelectorAll('.cc-tab').forEach((x) => x.classList.toggle('active', x === t)); load();
+            show = t.dataset.show; page = 1; document.querySelectorAll('.cc-tab').forEach((x) => x.classList.toggle('active', x === t)); load();
         }));
+        $('cPager').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-p]'); if (!b || b.disabled) return;
+            page = Number(b.dataset.p); load();
+            $('cList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
         $('cList').addEventListener('click', async (e) => {
             const b = e.target.closest('.cc-cancel'); if (!b) return;
             const ok = await Swal.fire({ icon: 'question', title: 'ยกเลิกการสั่งหยุดนี้?', showCancelButton: true, confirmButtonText: 'ยกเลิกการหยุด', cancelButtonText: 'ไม่', confirmButtonColor: '#dc2626' });

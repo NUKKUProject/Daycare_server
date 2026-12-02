@@ -35,15 +35,21 @@ try {
         $show = $_GET['show'] ?? 'upcoming';   // upcoming = วันนี้เป็นต้นไป, past = ที่ผ่านมาแล้ว
         $where = $show === 'past' ? "z.end_date < CURRENT_DATE OR z.cancelled_at IS NOT NULL" : "z.end_date >= CURRENT_DATE AND z.cancelled_at IS NULL";
         $order = $show === 'past' ? "z.start_date DESC, z.id DESC" : "z.start_date ASC, z.id ASC";
+        $perPage = 10;
+        $total = (int)$pdo->query("SELECT COUNT(*) FROM center_closures z WHERE $where")->fetchColumn();
+        $pages = max(1, (int)ceil($total / $perPage));
+        $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
+        $offset = ($page - 1) * $perPage;
         $rows = $pdo->query("SELECT z.id, z.start_date, z.end_date, z.scope, z.reason, z.created_by, z.created_at, z.cancelled_at, z.cancelled_by,
                     COALESCE((SELECT json_agg(json_build_object('child_group', r.child_group, 'classroom', r.classroom) ORDER BY r.child_group, r.classroom)
                               FROM center_closure_rooms r WHERE r.closure_id = z.id), '[]'::json) AS rooms
-             FROM center_closures z WHERE $where ORDER BY $order LIMIT 200")->fetchAll(PDO::FETCH_ASSOC);
+             FROM center_closures z WHERE $where ORDER BY $order LIMIT $perPage OFFSET $offset")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as &$r) {
             $r['rooms'] = json_decode($r['rooms'], true) ?: [];
         }
         unset($r);
-        echo json_encode(['status' => 'success', 'rows' => $rows, 'today' => date('Y-m-d')]);
+        echo json_encode(['status' => 'success', 'rows' => $rows, 'today' => date('Y-m-d'),
+            'page' => $page, 'pages' => $pages, 'total' => $total, 'per_page' => $perPage]);
         exit;
     }
 
