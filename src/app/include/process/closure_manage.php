@@ -34,8 +34,8 @@ try {
     if ($action === 'list') {
         $show = $_GET['show'] ?? 'upcoming';   // upcoming = วันนี้เป็นต้นไป, past = ที่ผ่านมาแล้ว
         $where = $show === 'past' ? "z.end_date < CURRENT_DATE OR z.cancelled_at IS NOT NULL" : "z.end_date >= CURRENT_DATE AND z.cancelled_at IS NULL";
-        $order = $show === 'past' ? "z.start_date DESC, z.id DESC" : "z.start_date ASC, z.id ASC";
-        $perPage = 10;
+        $order = "z.created_at DESC, z.id DESC";   // รายการที่สั่งล่าสุดอยู่หน้าแรก
+        $perPage = 5;
         $total = (int)$pdo->query("SELECT COUNT(*) FROM center_closures z WHERE $where")->fetchColumn();
         $pages = max(1, (int)ceil($total / $perPage));
         $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
