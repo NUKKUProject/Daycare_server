@@ -400,6 +400,17 @@ $viewTabs = [
         width: 42px;
     }
 
+    .closure-alert { display: flex; align-items: center; gap: 1rem; border-radius: 14px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .closure-alert .ic { font-size: 2rem; line-height: 1; flex-shrink: 0; }
+    .closure-alert .tag { font-size: .78rem; font-weight: 700; letter-spacing: .02em; opacity: .9; }
+    .closure-alert .ttl { font-size: 1.2rem; font-weight: 800; line-height: 1.3; }
+    .closure-alert .rs { font-size: .92rem; margin-top: .15rem; }
+    .closure-alert.now { background: linear-gradient(120deg, #dc2626, #b91c1c); color: #fff; box-shadow: 0 8px 22px rgba(220, 38, 38, .35); }
+    .closure-alert.now .ic { animation: closurePulse 1.6s ease-in-out infinite; }
+    .closure-alert.soon { background: #fef2f2; border: 2px solid #ef4444; border-left-width: 8px; color: #991b1b; box-shadow: 0 4px 14px rgba(239, 68, 68, .18); }
+    @keyframes closurePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    @media (prefers-reduced-motion: reduce) { .closure-alert.now .ic { animation: none; } }
+    @media (max-width: 576px) { .closure-alert { padding: .85rem 1rem; gap: .75rem; } .closure-alert .ttl { font-size: 1.05rem; } .closure-alert .ic { font-size: 1.6rem; } }
     .student-hero {
         align-items: center;
         border-radius: 1.25rem;
@@ -926,6 +937,28 @@ $viewTabs = [
 
 <main class="main-content">
     <div class="student-dashboard">
+        <?php
+        // ประกาศหยุดศูนย์/ห้อง: อยู่บนสุดของหน้า สีแดงให้เห็นเด่นชัด
+        if ($child) {
+            require_once __DIR__ . '/../../include/function/closure_functions.php';
+            $closures = closuresForRoom($pdo, $child['child_group'] ?? '', $child['classroom'] ?? '', 14);
+            $thaiMonths = ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            $thaiShort = function ($d) use ($thaiMonths) { $t = new DateTime($d); return $t->format('j') . ' ' . $thaiMonths[(int) $t->format('n')] . ' ' . ((int) $t->format('Y') + 543); };
+            foreach ($closures as $cl):
+                $isNow = $cl['start_date'] <= date('Y-m-d');
+                $range = $cl['start_date'] === $cl['end_date'] ? $thaiShort($cl['start_date']) : $thaiShort($cl['start_date']) . ' - ' . $thaiShort($cl['end_date']);
+                $who = $cl['scope'] === 'all' ? 'ศูนย์หยุดทั้งศูนย์' : 'ห้อง ' . ($child['classroom'] ?? '') . ' หยุด';
+        ?>
+            <div class="closure-alert <?= $isNow ? 'now' : 'soon' ?>" role="alert">
+                <span class="ic"><i class="bi bi-exclamation-octagon-fill"></i></span>
+                <div class="tx">
+                    <div class="tag"><?= $isNow ? 'ประกาศ: หยุดวันนี้' : 'แจ้งล่วงหน้า: ศูนย์/ห้องจะหยุด' ?></div>
+                    <div class="ttl"><?= htmlspecialchars($who) ?> · <?= htmlspecialchars($range) ?></div>
+                    <div class="rs">เหตุผล: <?= htmlspecialchars($cl['reason']) ?></div>
+                </div>
+            </div>
+        <?php endforeach; } ?>
+
         <?php if ($child): ?>
             <div class="student-dashboard-header student-hero">
                 <img src="<?= !empty($child['profile_image']) ? htmlspecialchars($child['profile_image']) : '../../../public/assets/images/avatar.png' ?>"
@@ -952,23 +985,6 @@ $viewTabs = [
                 ไม่พบข้อมูลเด็กของบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ
             </div>
         <?php else: ?>
-            <?php
-            require_once __DIR__ . '/../../include/function/closure_functions.php';
-            $closures = closuresForRoom($pdo, $child['child_group'] ?? '', $child['classroom'] ?? '', 14);
-            $thaiShort = function ($d) { return (new DateTime($d))->format('j') . ' ' . ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][(int) (new DateTime($d))->format('n')] . ' ' . ((int) (new DateTime($d))->format('Y') + 543); };
-            foreach ($closures as $cl):
-                $isNow = $cl['start_date'] <= date('Y-m-d');
-                $range = $cl['start_date'] === $cl['end_date'] ? $thaiShort($cl['start_date']) : $thaiShort($cl['start_date']) . ' - ' . $thaiShort($cl['end_date']);
-            ?>
-                <div class="closure-alert" style="display:flex;align-items:center;gap:.75rem;background:<?= $isNow ? '#fef2f2' : '#fffbeb' ?>;border:1.5px solid <?= $isNow ? '#fca5a5' : '#fcd34d' ?>;border-radius:12px;padding:.75rem 1rem;margin-bottom:.75rem;color:<?= $isNow ? '#991b1b' : '#92400e' ?>;">
-                    <i class="bi bi-slash-circle-fill fs-4"></i>
-                    <div>
-                        <b><?= $isNow ? 'ขณะนี้' : 'แจ้งล่วงหน้า' ?>: <?= $cl['scope'] === 'all' ? 'ศูนย์หยุด' : 'ห้อง ' . htmlspecialchars($child['classroom'] ?? '') . ' หยุด' ?> <?= htmlspecialchars($range) ?></b>
-                        <div class="small">เหตุผล: <?= htmlspecialchars($cl['reason']) ?></div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-
             <?php if ($dental && $dental['needs_reply']): ?>
                 <div class="dental-alert">
                     <i class="bi bi-exclamation-triangle-fill fs-4"></i>
