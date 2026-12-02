@@ -15,7 +15,7 @@ if ($cbRows) { echo "<div class=\"px-4 pt-3\">"; }
 foreach ($cbRows as $cb):
     $now = $cb['start_date'] <= $cbToday;
     $range = $cb['start_date'] === $cb['end_date'] ? $cbDate($cb['start_date']) : $cbDate($cb['start_date']) . ' - ' . $cbDate($cb['end_date']);
-    $who = $cb['scope'] === 'all' ? 'ศูนย์หยุดทั้งศูนย์' : 'หยุดเฉพาะห้อง: ' . implode(', ', array_map(function ($r) { return $r['classroom']; }, $cb['rooms']));
+    $who = $cb['scope'] === 'all' ? 'ศูนย์แจ้งหยุดทำการ' : 'ศูนย์แจ้งหยุดการเรียนการสอน ห้อง ' . implode(', ', array_map(function ($r) { return $r['classroom']; }, $cb['rooms']));
 ?>
     <div style="display:flex;align-items:center;gap:.75rem;background:<?= $now ? '#fef2f2' : '#fffbeb' ?>;border:1.5px solid <?= $now ? '#fca5a5' : '#fcd34d' ?>;border-radius:12px;padding:.7rem 1rem;margin:0 0 .75rem;color:<?= $now ? '#991b1b' : '#92400e' ?>;">
         <i class="bi bi-slash-circle-fill fs-4"></i>

@@ -947,12 +947,12 @@ $viewTabs = [
             foreach ($closures as $cl):
                 $isNow = $cl['start_date'] <= date('Y-m-d');
                 $range = $cl['start_date'] === $cl['end_date'] ? $thaiShort($cl['start_date']) : $thaiShort($cl['start_date']) . ' - ' . $thaiShort($cl['end_date']);
-                $who = $cl['scope'] === 'all' ? 'ศูนย์หยุดทั้งศูนย์' : 'ห้อง ' . ($child['classroom'] ?? '') . ' หยุด';
+                $who = $cl['scope'] === 'all' ? 'ศูนย์แจ้งหยุดทำการ' : 'ศูนย์แจ้งหยุดการเรียนการสอน ห้อง ' . ($child['classroom'] ?? '');
         ?>
             <div class="closure-alert <?= $isNow ? 'now' : 'soon' ?>" role="alert">
                 <span class="ic"><i class="bi bi-exclamation-octagon-fill"></i></span>
                 <div class="tx">
-                    <div class="tag"><?= $isNow ? 'ประกาศ: หยุดวันนี้' : 'แจ้งล่วงหน้า: ศูนย์/ห้องจะหยุด' ?></div>
+                    <div class="tag"><?= $isNow ? 'ประกาศจากศูนย์ · หยุดทำการวันนี้' : 'ประกาศจากศูนย์ · แจ้งล่วงหน้า' ?></div>
                     <div class="ttl"><?= htmlspecialchars($who) ?> · <?= htmlspecialchars($range) ?></div>
                     <div class="rs">เหตุผล: <?= htmlspecialchars($cl['reason']) ?></div>
                 </div>
