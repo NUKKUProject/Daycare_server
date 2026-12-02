@@ -27,12 +27,23 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
     .cc-scope .t { font-weight: 700; color: #334155; } .cc-scope small { color: #64748b; }
     .cc-scope label:has(input:checked) { border-color: #dc2626; background: #fef2f2; }
     .cc-scope label:has(input:checked) .t { color: #b91c1c; }
-    .cc-rooms { margin-top: .7rem; border: 1px solid #e2e8f0; border-radius: 10px; padding: .6rem .8rem; max-height: 260px; overflow: auto; }
-    .cc-rooms .g { font-weight: 700; font-size: .8rem; color: #475569; margin: .3rem 0 .2rem; display: flex; align-items: center; gap: .4rem; }
-    .cc-rooms .rl { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .cc-rooms .rl label { border: 1.5px solid #e2e8f0; border-radius: 999px; padding: .1rem .7rem; font-size: .82rem; cursor: pointer; margin: 0; }
-    .cc-rooms .rl label:has(input:checked) { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; font-weight: 700; }
-    .cc-rooms input[type=checkbox] { accent-color: #dc2626; }
+    .cc-rooms { margin-top: .7rem; max-height: 320px; overflow: auto; display: grid; gap: .6rem; }
+    .cc-grp { border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; padding: .6rem .75rem .7rem; }
+    .cc-grp-h { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .45rem; }
+    .cc-grp-h .gn { font-weight: 700; color: #0f2460; font-size: .9rem; }
+    .cc-grp-h .gn small { color: #94a3b8; font-weight: 600; margin-left: .35rem; }
+    .cc-all { border: 1.5px solid #cbd5e1; background: #fff; color: #475569; border-radius: 999px; font-size: .74rem; font-weight: 700; padding: 1px 10px; cursor: pointer; }
+    .cc-all:hover { border-color: #dc2626; color: #dc2626; }
+    .cc-all.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .cc-rl { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .cc-chipbox { position: relative; margin: 0; cursor: pointer; }
+    .cc-chipbox input { position: absolute; opacity: 0; pointer-events: none; }
+    .cc-chipbox span { display: inline-flex; align-items: center; gap: .3rem; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 999px; padding: .25rem .85rem; font-size: .85rem; font-weight: 600; color: #475569; transition: all .12s; user-select: none; }
+    .cc-chipbox span::before { content: ''; width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid #cbd5e1; background: #fff; flex-shrink: 0; transition: all .12s; }
+    .cc-chipbox:hover span { border-color: #fca5a5; }
+    .cc-chipbox input:focus-visible + span { outline: 2px solid #1e4db7; outline-offset: 2px; }
+    .cc-chipbox input:checked + span { background: #fee2e2; border-color: #f87171; color: #b91c1c; font-weight: 700; }
+    .cc-chipbox input:checked + span::before { border-color: #dc2626; background: #dc2626 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E") center/10px no-repeat; }
     .cc-submit { width: 100%; background: #dc2626; border: 0; color: #fff; font-weight: 700; border-radius: 10px; padding: .65rem; margin-top: .9rem; }
     .cc-submit:hover { background: #b91c1c; } .cc-submit:disabled { opacity: .6; }
     .cc-tabs { display: flex; gap: .4rem; margin-bottom: .8rem; }
@@ -119,9 +130,20 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
         const byG = {};
         ROOMS.forEach((r) => { (byG[r.child_group] = byG[r.child_group] || []).push(r.classroom_name); });
         $('cRooms').innerHTML = Object.keys(byG).length ? Object.entries(byG).map(([g, list]) =>
-            `<div class="g"><input type="checkbox" class="cg" data-g="${esc(g)}"> ${esc(g)}</div><div class="rl">` +
-            list.map((n) => `<label><input type="checkbox" class="cr" data-g="${esc(g)}" data-c="${esc(n)}"> ${esc(n)}</label>`).join('') + '</div>').join('')
+            `<div class="cc-grp" data-g="${esc(g)}"><div class="cc-grp-h"><span class="gn"><i class="bi bi-people me-1"></i>${esc(g)}<small>${list.length} ห้อง</small></span>` +
+            `<button type="button" class="cc-all" data-g="${esc(g)}">เลือกทั้งกลุ่ม</button></div><div class="cc-rl">` +
+            list.map((n) => `<label class="cc-chipbox"><input type="checkbox" class="cr" data-g="${esc(g)}" data-c="${esc(n)}"><span>${esc(n)}</span></label>`).join('') + '</div></div>').join('')
             : '<div class="text-muted small">ไม่พบห้องเรียน</div>';
+    }
+
+    // ปุ่ม "เลือกทั้งกลุ่ม" ให้สะท้อนว่าห้องในกลุ่มถูกเลือกครบหรือยัง
+    function syncGroupButtons() {
+        document.querySelectorAll('.cc-grp').forEach((grp) => {
+            const boxes = [...grp.querySelectorAll('.cr')], all = boxes.length > 0 && boxes.every((c) => c.checked);
+            const b = grp.querySelector('.cc-all');
+            b.classList.toggle('on', all);
+            b.textContent = all ? 'ยกเลิกทั้งกลุ่ม' : 'เลือกทั้งกลุ่ม';
+        });
     }
 
     // รายชื่อห้องโหลดแยกจากรายการหยุด เพื่อให้เลือกห้องได้แม้รายการหยุดโหลดไม่สำเร็จ
@@ -184,7 +206,7 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
             const data = await r.json();
             if (data.status !== 'success') throw new Error(data.message || 'บันทึกไม่สำเร็จ');
             Swal.fire({ icon: 'success', title: data.message, timer: 1600, showConfirmButton: false });
-            $('cReason').value = ''; document.querySelectorAll('.cr:checked, .cg:checked').forEach((c) => (c.checked = false));
+            $('cReason').value = ''; document.querySelectorAll('.cr:checked').forEach((c) => (c.checked = false)); syncGroupButtons();
             show = 'upcoming'; document.querySelectorAll('.cc-tab').forEach((t) => t.classList.toggle('active', t.dataset.show === show));
             load();
         } catch (e) { Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: e.message, confirmButtonText: 'ตกลง' }); }
@@ -195,10 +217,14 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
         setQuick('today');
         document.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => setQuick(b.dataset.q)));
         document.querySelectorAll('input[name=scope]').forEach((r) => r.addEventListener('change', () => { $('cRooms').style.display = r.value === 'rooms' && r.checked ? '' : 'none'; }));
-        $('cRooms').addEventListener('change', (e) => {
-            const g = e.target.closest('.cg');
-            if (g) document.querySelectorAll(`.cr[data-g="${CSS.escape(g.dataset.g)}"]`).forEach((c) => (c.checked = g.checked));
+        $('cRooms').addEventListener('click', (e) => {
+            const b = e.target.closest('.cc-all'); if (!b) return;
+            const boxes = [...document.querySelectorAll(`.cr[data-g="${CSS.escape(b.dataset.g)}"]`)];
+            const turnOn = !boxes.every((c) => c.checked);
+            boxes.forEach((c) => (c.checked = turnOn));
+            syncGroupButtons();
         });
+        $('cRooms').addEventListener('change', syncGroupButtons);
         loadRoomList();
         $('cSubmit').addEventListener('click', submit);
         document.querySelectorAll('.cc-tab').forEach((t) => t.addEventListener('click', () => {
