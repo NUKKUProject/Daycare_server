@@ -1425,7 +1425,8 @@ $data = getChildrenGroupedByTab($currentTab);
 
 <body>
     <main class="main-content">
-        <div class="container-fluid">           
+        <?php $closureDays = 0; include __DIR__ . '/../partials/closure_banner.php'; ?>
+        <div class="container-fluid">
 
             <div id="scanner-container">
                 <h5 class="text-center text-primary">บันทึกการเช็คชื่อมาเรียน วันที่ <?php echo date('d/m/Y'); ?></h5>

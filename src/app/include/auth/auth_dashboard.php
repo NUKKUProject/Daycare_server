@@ -169,6 +169,7 @@ function renderSidebarGroups(array $menu, string $storageKey)
                                     ['label' => 'ตรวจร่างกายประจำวัน', 'href' => '/app/views/checklist_history.php', 'match' => 'checklist_history.php', 'icon' => 'fa-solid fa-stethoscope'],
                                     ['label' => 'ประวัติการมาเรียน', 'href' => '/app/views/attendance_history.php', 'match' => 'attendance_history.php', 'icon' => 'bi bi-archive-fill'],
                                     ['label' => 'อนุมัติการลา', 'href' => '/app/views/leave_approvals.php', 'match' => 'leave_approvals.php', 'icon' => 'bi bi-calendar-check', 'badge' => leave_pending_count()],
+                                    ['label' => 'สั่งหยุด / ปิดศูนย์', 'href' => '/app/views/center_closures.php', 'match' => 'center_closures.php', 'icon' => 'bi bi-slash-circle'],
                                 ],
                             ],
                             [

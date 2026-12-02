@@ -78,6 +78,7 @@ $studentAttendanceTodayByGroup = getStudentAttendanceTodayByGroup() ?? [];
 </style>
 
 <main class="main-content ">
+<?php $closureDays = 14; include __DIR__ . '/../partials/closure_banner.php'; ?>
     <div class="container-fluid px-4">
         <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
             <h1 class="h2">แดชบอร์ดข้อมูล </h1>

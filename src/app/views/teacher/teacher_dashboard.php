@@ -210,6 +210,7 @@ $message = isset($_GET['message']) ? urldecode($_GET['message']) : null;
 </style>
 
 <main class="main-content ">
+<?php $closureDays = 14; include __DIR__ . '/../partials/closure_banner.php'; ?>
     <div
         class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
         <h1 class="h2 justify-center">ข้อมูลของเด็กนักเรียนที่อยู่ในการดูแล</h1>

@@ -1,15 +1,17 @@
 <?php
 require_once(__DIR__ . '/../../../config/database.php');
+require_once(__DIR__ . '/../function/closure_functions.php');
 $pdo = getDatabaseConnection();
 
-// สร้างเรคอร์ดเริ่มต้นสำหรับเด็กทุกคนในวันปัจจุบัน
+// สร้างเรคอร์ดเริ่มต้นสำหรับเด็กทุกคนในวันปัจจุบัน (ยกเว้นเด็กที่ศูนย์/ห้องสั่งหยุดวันนี้)
 $stmt = $pdo->prepare("
     INSERT INTO attendance (student_id, check_date, status)
-    SELECT studentid, CURRENT_DATE, NULL
-    FROM children
-    WHERE studentid NOT IN (
+    SELECT c.studentid, CURRENT_DATE, NULL
+    FROM children c
+    WHERE c.studentid NOT IN (
         SELECT student_id FROM attendance WHERE DATE(check_date) = CURRENT_DATE
     )
+    AND NOT " . closureExistsSql('c') . "
 ");
 $stmt->execute();
 
@@ -39,4 +41,4 @@ $stmt = $pdo->prepare("
 ");
 $stmt->execute();
 
-?>
+?>

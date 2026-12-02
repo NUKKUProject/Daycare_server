@@ -952,6 +952,23 @@ $viewTabs = [
                 ไม่พบข้อมูลเด็กของบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ
             </div>
         <?php else: ?>
+            <?php
+            require_once __DIR__ . '/../../include/function/closure_functions.php';
+            $closures = closuresForRoom($pdo, $child['child_group'] ?? '', $child['classroom'] ?? '', 14);
+            $thaiShort = function ($d) { return (new DateTime($d))->format('j') . ' ' . ['', 'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][(int) (new DateTime($d))->format('n')] . ' ' . ((int) (new DateTime($d))->format('Y') + 543); };
+            foreach ($closures as $cl):
+                $isNow = $cl['start_date'] <= date('Y-m-d');
+                $range = $cl['start_date'] === $cl['end_date'] ? $thaiShort($cl['start_date']) : $thaiShort($cl['start_date']) . ' - ' . $thaiShort($cl['end_date']);
+            ?>
+                <div class="closure-alert" style="display:flex;align-items:center;gap:.75rem;background:<?= $isNow ? '#fef2f2' : '#fffbeb' ?>;border:1.5px solid <?= $isNow ? '#fca5a5' : '#fcd34d' ?>;border-radius:12px;padding:.75rem 1rem;margin-bottom:.75rem;color:<?= $isNow ? '#991b1b' : '#92400e' ?>;">
+                    <i class="bi bi-slash-circle-fill fs-4"></i>
+                    <div>
+                        <b><?= $isNow ? 'ขณะนี้' : 'แจ้งล่วงหน้า' ?>: <?= $cl['scope'] === 'all' ? 'ศูนย์หยุด' : 'ห้อง ' . htmlspecialchars($child['classroom'] ?? '') . ' หยุด' ?> <?= htmlspecialchars($range) ?></b>
+                        <div class="small">เหตุผล: <?= htmlspecialchars($cl['reason']) ?></div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
             <?php if ($dental && $dental['needs_reply']): ?>
                 <div class="dental-alert">
                     <i class="bi bi-exclamation-triangle-fill fs-4"></i>

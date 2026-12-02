@@ -1030,6 +1030,7 @@ tbody tr:hover {
 
 <body>
     <main class="main-content">
+<?php $closureDays = 0; include __DIR__ . '/../partials/closure_banner.php'; ?>
         <div class="container-fluid mt-4">
 
            
