@@ -25,6 +25,12 @@ try {
     $input = $_SERVER['REQUEST_METHOD'] === 'POST' ? (json_decode(file_get_contents('php://input'), true) ?: []) : [];
     $action = $_GET['action'] ?? ($input['action'] ?? 'list');
 
+    if ($action === 'rooms') {
+        $rooms = $pdo->query("SELECT child_group, classroom_name FROM classrooms WHERE COALESCE(status, 'active') = 'active' ORDER BY child_group, classroom_name")->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode(['status' => 'success', 'rooms' => $rooms]);
+        exit;
+    }
+
     if ($action === 'list') {
         $show = $_GET['show'] ?? 'upcoming';   // upcoming = วันนี้เป็นต้นไป, past = ที่ผ่านมาแล้ว
         $where = $show === 'past' ? "z.end_date < CURRENT_DATE OR z.cancelled_at IS NOT NULL" : "z.end_date >= CURRENT_DATE AND z.cancelled_at IS NULL";
@@ -37,8 +43,7 @@ try {
             $r['rooms'] = json_decode($r['rooms'], true) ?: [];
         }
         unset($r);
-        $rooms = $pdo->query("SELECT child_group, classroom_name FROM classrooms WHERE status = 'active' ORDER BY child_group, classroom_name")->fetchAll(PDO::FETCH_ASSOC);
-        echo json_encode(['status' => 'success', 'rows' => $rows, 'rooms' => $rooms, 'today' => date('Y-m-d')]);
+        echo json_encode(['status' => 'success', 'rows' => $rows, 'today' => date('Y-m-d')]);
         exit;
     }
 
@@ -72,7 +77,7 @@ try {
         $roomList = [];
         if ($scope === 'rooms') {
             $valid = [];
-            foreach ($pdo->query("SELECT child_group, classroom_name FROM classrooms WHERE status = 'active'")->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            foreach ($pdo->query("SELECT child_group, classroom_name FROM classrooms WHERE COALESCE(status, 'active') = 'active'")->fetchAll(PDO::FETCH_ASSOC) as $c) {
                 $valid[$c['child_group'] . "\0" . $c['classroom_name']] = [$c['child_group'], $c['classroom_name']];
             }
             foreach ((array)($input['rooms'] ?? []) as $r) {
@@ -120,6 +125,8 @@ try {
         $pdo->rollBack();
     }
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'เกิดข้อผิดพลาดของระบบ กรุณาลองใหม่']);
+    // หน้านี้เป็นของแอดมินเท่านั้น จึงแจ้งสาเหตุจริงเพื่อให้แก้ได้ง่าย
+    $msg = $e->getCode() === '42P01' ? 'ยังไม่ได้รันมิเกรชัน 022_center_closures.sql บนฐานข้อมูล' : 'เกิดข้อผิดพลาดของระบบ: ' . $e->getMessage();
+    echo json_encode(['status' => 'error', 'message' => $msg]);
     error_log('closure_manage: ' . $e->getMessage());
 }

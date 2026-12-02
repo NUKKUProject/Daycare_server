@@ -124,6 +124,17 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
             : '<div class="text-muted small">ไม่พบห้องเรียน</div>';
     }
 
+    // รายชื่อห้องโหลดแยกจากรายการหยุด เพื่อให้เลือกห้องได้แม้รายการหยุดโหลดไม่สำเร็จ
+    async function loadRoomList() {
+        try {
+            const res = await fetch(`${API}?action=rooms`, { headers: XHR });
+            const data = await res.json();
+            if (data.status !== 'success') throw new Error(data.message || 'โหลดห้องไม่สำเร็จ');
+            ROOMS = data.rooms;
+            renderRooms();
+        } catch (e) { $('cRooms').innerHTML = `<div class="text-danger small">${esc(e.message)}</div>`; }
+    }
+
     async function load() {
         const box = $('cList');
         try {
@@ -131,7 +142,6 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
             const data = await res.json();
             if (data.status !== 'success') throw new Error(data.message || 'โหลดไม่สำเร็จ');
             todayStr = data.today;
-            if (!ROOMS.length) { ROOMS = data.rooms; renderRooms(); }
             if (!data.rows.length) { box.innerHTML = `<div class="cc-empty">${show === 'upcoming' ? 'ยังไม่มีการสั่งหยุดล่วงหน้า' : 'ไม่มีรายการ'}</div>`; return; }
             box.innerHTML = data.rows.map((r) => {
                 const range = r.start_date === r.end_date ? thai(r.start_date) : `${thai(r.start_date)} - ${thai(r.end_date)}`;
@@ -189,6 +199,7 @@ require_once __DIR__ . '/../include/auth/auth_dashboard.php';
             const g = e.target.closest('.cg');
             if (g) document.querySelectorAll(`.cr[data-g="${CSS.escape(g.dataset.g)}"]`).forEach((c) => (c.checked = g.checked));
         });
+        loadRoomList();
         $('cSubmit').addEventListener('click', submit);
         document.querySelectorAll('.cc-tab').forEach((t) => t.addEventListener('click', () => {
             show = t.dataset.show; document.querySelectorAll('.cc-tab').forEach((x) => x.classList.toggle('active', x === t)); load();
