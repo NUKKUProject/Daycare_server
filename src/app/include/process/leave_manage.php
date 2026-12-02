@@ -35,10 +35,11 @@ try {
             }
         }
 
-        $sql = "SELECT l.id, l.student_id, l.leave_type, l.illness_name, l.start_date, l.end_date, l.reason, l.status,
+        $cols = "SELECT l.id, l.student_id, l.leave_type, l.illness_name, l.start_date, l.end_date, l.reason, l.status,
                        l.created_at, l.created_by, l.decided_by, l.decided_at, l.decision_note,
                        c.prefix_th, c.firstname_th, c.lastname_th, c.nickname, c.child_group, c.classroom
-                FROM leave_requests l JOIN children c ON c.studentid = l.student_id WHERE 1=1";
+                ";
+        $sql = "FROM leave_requests l JOIN children c ON c.studentid = l.student_id WHERE 1=1";
         $params = [];
         if ($isTeacher) {
             $sql .= devScreeningTeacherScopeSql();
@@ -60,12 +61,19 @@ try {
             $params[':q'] = '%' . $search . '%';
         }
         // รออนุมัติ: วันที่ลาใกล้ที่สุดขึ้นก่อน  อื่นๆ: ล่าสุดก่อน
-        $sql .= $status === 'pending' ? " ORDER BY l.start_date ASC, l.id ASC" : " ORDER BY l.start_date DESC, l.id DESC";
-        $sql .= " LIMIT 500";
+        $order = $status === 'pending' ? " ORDER BY l.start_date ASC, l.id ASC" : " ORDER BY l.start_date DESC, l.id DESC";
 
-        $stmt = $pdo->prepare($sql);
+        $perPage = 20;
+        $cnt = $pdo->prepare("SELECT COUNT(*) " . $sql);
+        $cnt->execute($params);
+        $total = (int)$cnt->fetchColumn();
+        $pages = max(1, (int)ceil($total / $perPage));
+        $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
+
+        $stmt = $pdo->prepare($cols . $sql . $order . " LIMIT $perPage OFFSET " . (($page - 1) * $perPage));
         $stmt->execute($params);
-        echo json_encode(['status' => 'success', 'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC), 'today' => date('Y-m-d')]);
+        echo json_encode(['status' => 'success', 'rows' => $stmt->fetchAll(PDO::FETCH_ASSOC), 'today' => date('Y-m-d'),
+            'page' => $page, 'pages' => $pages, 'total' => $total, 'per_page' => $perPage]);
         exit;
     }
 

@@ -61,6 +61,14 @@ $groups = get_childgroup();
     .la-bulk .cnt { font-weight: 700; margin-right: auto; }
     .la-bulk .la-btn { padding: 6px 16px; font-size: .85rem; }
     .la-bulk .la-btn.clr { background: transparent; border-color: rgba(255, 255, 255, .45); color: #fff; }
+    .la-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-top: .8rem; }
+    .la-pager .info { color: #64748b; font-size: .85rem; }
+    .la-pager .btns { display: flex; gap: .3rem; align-items: center; }
+    .la-pager button { min-width: 36px; height: 36px; border: 1.5px solid #e2e8f0; background: #fff; color: #475569; border-radius: 10px; font-weight: 700; font-size: .85rem; }
+    .la-pager button:hover:not(:disabled):not(.on) { border-color: #1e4db7; color: #1e4db7; }
+    .la-pager button.on { background: #1e4db7; border-color: #1e4db7; color: #fff; }
+    .la-pager button:disabled { opacity: .45; cursor: not-allowed; }
+    .la-pager .gap { color: #94a3b8; padding: 0 .2rem; }
     .la-empty { text-align: center; padding: 2.5rem 1rem; color: #64748b; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, .06); }
     .la-empty > i { display: block; font-size: 2rem; color: #94a3b8; margin-bottom: .4rem; }
     .la-empty .big { font-size: 1.05rem; font-weight: 700; color: #334155; margin-bottom: .25rem; }
@@ -115,6 +123,7 @@ $groups = get_childgroup();
 
         <div class="la-pills" id="laSummary" style="display:none"></div>
         <div id="laList"></div>
+        <nav class="la-pager" id="laPager" aria-label="เลือกหน้า"></nav>
         <div class="la-bulk" id="laBulk">
             <span class="cnt" id="laBulkCnt"></span>
             <button type="button" class="la-btn ok" id="laBulkOk"><i class="bi bi-check-lg"></i>อนุมัติที่เลือก</button>
@@ -136,6 +145,8 @@ $groups = get_childgroup();
     let status = 'pending';
     let todayStr = '';
     let debounceT;
+    let page = 1;
+    const reload = () => { page = 1; load(); };
     const selected = new Set();
 
     function updateBulk() {
@@ -152,32 +163,46 @@ $groups = get_childgroup();
 
     function dayCount(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1; }
 
+    function renderPager(d) {
+        const nav = $('laPager');
+        if (!d.total) { nav.innerHTML = ''; return; }
+        const from = (d.page - 1) * d.per_page + 1, to = Math.min(d.page * d.per_page, d.total);
+        const nums = [];
+        for (let p = 1; p <= d.pages; p++) if (p === 1 || p === d.pages || Math.abs(p - d.page) <= 1) nums.push(p);
+        let btns = '', last = 0;
+        nums.forEach((p) => { if (p - last > 1) btns += '<span class="gap">…</span>'; btns += `<button type="button" data-p="${p}" class="${p === d.page ? 'on' : ''}">${p}</button>`; last = p; });
+        nav.innerHTML = `<span class="info">แสดง ${from}-${to} จาก ${d.total} รายการ</span>` + (d.pages > 1
+            ? `<div class="btns"><button type="button" data-p="${d.page - 1}" ${d.page <= 1 ? 'disabled' : ''} aria-label="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></button>${btns}<button type="button" data-p="${d.page + 1}" ${d.page >= d.pages ? 'disabled' : ''} aria-label="หน้าถัดไป"><i class="bi bi-chevron-right"></i></button></div>` : '');
+    }
+
     async function load() {
         const box = $('laList');
         selected.clear();
         updateBulk();
         box.innerHTML = '<div class="la-empty"><div class="spinner-border text-primary"></div></div>';
-        const q = new URLSearchParams({ status, child_group: $('fGroup').value, classroom: $('fRoom').value, search: $('fSearch').value.trim(), date_from: $('fFrom').value, date_to: $('fTo').value });
+        const q = new URLSearchParams({ status, child_group: $('fGroup').value, classroom: $('fRoom').value, search: $('fSearch').value.trim(), page, date_from: $('fFrom').value, date_to: $('fTo').value });
         try {
             const res = await fetch(`${API}?${q}`, { headers: XHR });
             const data = await res.json();
             if (data.status !== 'success') throw new Error(data.message || 'โหลดไม่สำเร็จ');
             todayStr = data.today;
-            render(data.rows);
+            page = data.page;
+            render(data.rows, data.total);
+            renderPager(data);
         } catch (e) {
             $('laSummary').style.display = 'none';
             box.innerHTML = `<div class="la-empty"><i class="bi bi-exclamation-triangle text-danger"></i><div class="big">โหลดไม่สำเร็จ</div>${esc(e.message)}</div>`;
         }
     }
 
-    function render(rows) {
+    function render(rows, total) {
         const box = $('laList'), sum = $('laSummary');
         if (!rows.length) {
             sum.style.display = 'none';
             box.innerHTML = `<div class="la-empty"><i class="bi bi-inbox"></i><div class="big">${status === 'pending' ? 'ไม่มีคำขอลาที่รออนุมัติ' : 'ไม่พบรายการ'}</div>ลองเปลี่ยนสถานะ ห้อง หรือช่วงวันที่</div>`;
             return;
         }
-        sum.innerHTML = `<span class="la-pill">${rows.length} รายการ</span>`;
+        sum.innerHTML = `<span class="la-pill">${total ?? rows.length} รายการ</span>`;
         sum.style.display = '';
 
         const body = rows.map((r) => {
@@ -275,13 +300,13 @@ $groups = get_childgroup();
             const b = e.target.closest('.la-tab'); if (!b) return;
             status = b.dataset.status;
             document.querySelectorAll('.la-tab').forEach((t) => t.classList.toggle('active', t === b));
-            load();
+            reload();
         });
-        $('fGroup').addEventListener('change', async () => { await loadRooms(); load(); });
-        $('fRoom').addEventListener('change', load);
-        $('fFrom').addEventListener('change', load);
-        $('fTo').addEventListener('change', load);
-        $('fSearch').addEventListener('input', () => { clearTimeout(debounceT); debounceT = setTimeout(load, 450); });
+        $('fGroup').addEventListener('change', async () => { await loadRooms(); reload(); });
+        $('fRoom').addEventListener('change', reload);
+        $('fFrom').addEventListener('change', reload);
+        $('fTo').addEventListener('change', reload);
+        $('fSearch').addEventListener('input', () => { clearTimeout(debounceT); debounceT = setTimeout(reload, 450); });
         $('laList').addEventListener('click', (e) => {
             const b = e.target.closest('button[data-act]'); if (!b) return;
             decide(b.dataset.id, b.dataset.name, b.dataset.act);
@@ -294,6 +319,11 @@ $groups = get_childgroup();
                 c.checked ? selected.add(c.dataset.id) : selected.delete(c.dataset.id);
             }
             updateBulk();
+        });
+        $('laPager').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-p]'); if (!b || b.disabled) return;
+            page = Number(b.dataset.p); load();
+            $('laTabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
         $('laBulkOk').addEventListener('click', () => decideBulk('approve'));
         $('laBulkNo').addEventListener('click', () => decideBulk('reject'));
